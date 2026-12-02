@@ -1,0 +1,96 @@
+from pathlib import Path
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+ROOT = Path(__file__).resolve().parent
+DATA_FILE = ROOT / "data" / "sales_data.csv"
+OUTPUT_DIR = ROOT / "outputs"
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+df = pd.read_csv(DATA_FILE, parse_dates=["Order_Date"])
+sns.set_theme(style="whitegrid", palette="deep")
+
+# Basic data preparation
+df["Month"] = df["Order_Date"].dt.to_period("M").astype(str)
+numeric_cols = ["Quantity", "Unit_Price", "Discount", "Revenue", "Cost", "Profit"]
+
+print("\\n--- SALES DATASET OVERVIEW ---")
+print(df.head())
+print("\\nDataset shape:", df.shape)
+print("\\nMissing values:\\n", df.isnull().sum())
+print("\\nDescriptive statistics:\\n", df[numeric_cols].describe().round(2))
+
+# 1. Histogram
+plt.figure(figsize=(9, 5))
+sns.histplot(df["Revenue"], bins=30, kde=True, color="#3977A8")
+plt.title("Distribution of Order Revenue")
+plt.xlabel("Revenue (INR)")
+plt.ylabel("Number of Orders")
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "01_revenue_histogram.png", dpi=160)
+plt.close()
+
+# 2. Bar chart
+category_sales = df.groupby("Category", as_index=False)["Revenue"].sum().sort_values(
+    "Revenue", ascending=False
+)
+plt.figure(figsize=(9, 5))
+sns.barplot(data=category_sales, x="Category", y="Revenue",
+            hue="Category", legend=False, palette="viridis")
+plt.title("Total Revenue by Product Category")
+plt.xlabel("Product Category")
+plt.ylabel("Revenue (INR)")
+plt.xticks(rotation=15)
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "02_category_sales_bar.png", dpi=160)
+plt.close()
+
+# 3. Scatter plot
+plt.figure(figsize=(9, 5))
+sns.scatterplot(data=df, x="Quantity", y="Revenue", hue="Category", alpha=0.7, s=55)
+plt.title("Order Quantity vs Revenue")
+plt.xlabel("Quantity per Order")
+plt.ylabel("Revenue (INR)")
+plt.legend(title="Category", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "03_quantity_revenue_scatter.png", dpi=160, bbox_inches="tight")
+plt.close()
+
+# 4. Correlation heatmap
+corr = df[numeric_cols].corr()
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0,
+            square=True, linewidths=0.5)
+plt.title("Correlation Heatmap of Sales Variables")
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "04_correlation_heatmap.png", dpi=160)
+plt.close()
+
+# 5. Box plot
+plt.figure(figsize=(9, 5))
+sns.boxplot(data=df, x="Region", y="Profit", hue="Region", legend=False, palette="Set2")
+plt.title("Profit Distribution Across Regions")
+plt.xlabel("Region")
+plt.ylabel("Profit per Order (INR)")
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "05_profit_boxplot_by_region.png", dpi=160)
+plt.close()
+
+# 6. Monthly trend
+monthly = df.groupby("Month", as_index=False)["Revenue"].sum()
+plt.figure(figsize=(10, 5))
+sns.lineplot(data=monthly, x="Month", y="Revenue", marker="o", color="#2A7F62")
+plt.title("Monthly Revenue Trend - 2025")
+plt.xlabel("Month")
+plt.ylabel("Revenue (INR)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "06_monthly_revenue_trend.png", dpi=160)
+plt.close()
+
+print("\\nCharts saved successfully in:", OUTPUT_DIR)
+print("\\nTotal revenue: ₹{:,.2f}".format(df["Revenue"].sum()))
+print("Total profit: ₹{:,.2f}".format(df["Profit"].sum()))
+print("Average order revenue: ₹{:,.2f}".format(df["Revenue"].mean()))
+print("\\nProject completed successfully.")
